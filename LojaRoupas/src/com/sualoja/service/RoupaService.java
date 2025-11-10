@@ -1,51 +1,96 @@
 package com.sualoja.service;
 
 import com.sualoja.model.Roupa;
+import com.sualoja.util.DatabaseConnection;
+
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 public class RoupaService {
-    
-    private final List<Roupa> database = new ArrayList<>();
-    private int proximoId = 1;
-
-    // Dados de exemplo
-    public RoupaService() {
-        create(new Roupa(0, "Camiseta Básica", "Camiseta", 49.90, 50));
-        create(new Roupa(0, "Calça Jeans", "Calça", 119.90, 30));
-    }
 
     // Create
     public void create(Roupa roupa) {
-        roupa.setId(proximoId++); // Define um ID e incrementa
-        database.add(roupa);
+        String sql = "INSERT INTO roupas (nome, tipo, preco, quantidade) VALUES (?, ?, ?, ?)";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, roupa.getNome());
+            pstmt.setString(2, roupa.getTipo());
+            pstmt.setDouble(3, roupa.getPreco());
+            pstmt.setInt(4, roupa.getQuantidade());
+
+            pstmt.executeUpdate();
+
+        } catch (SQLException e) {
+            System.err.println("Erro ao cadastrar roupa no banco de dados:");
+            e.printStackTrace();
+        }
     }
 
     // Read (All)
     public List<Roupa> readAll() {
-        return database;
-    }
+        List<Roupa> roupas = new ArrayList<>();
+        String sql = "SELECT * FROM roupas";
 
-    // Read (by Id) - Útil para o update
-    public Optional<Roupa> readById(int id) {
-        return database.stream().filter(r -> r.getId() == id).findFirst();
+        try (Connection conn = DatabaseConnection.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+
+            // Itera sobre cada linha do resultado da consulta
+            while (rs.next()) {
+                Roupa roupa = new Roupa(
+                    rs.getInt("id"),
+                    rs.getString("nome"),
+                    rs.getString("tipo"),
+                    rs.getDouble("preco"),
+                    rs.getInt("quantidade")
+                );
+                roupas.add(roupa);
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao ler roupas do banco de dados:");
+            e.printStackTrace();
+        }
+
+        return roupas;
     }
 
     // Update
     public void update(Roupa roupaAtualizada) {
-        Optional<Roupa> optionalRoupa = readById(roupaAtualizada.getId());
-        if (optionalRoupa.isPresent()) {
-            Roupa roupaExistente = optionalRoupa.get();
-            roupaExistente.setNome(roupaAtualizada.getNome());
-            roupaExistente.setTipo(roupaAtualizada.getTipo());
-            roupaExistente.setPreco(roupaAtualizada.getPreco());
-            roupaExistente.setQuantidade(roupaAtualizada.getQuantidade());
+        String sql = "UPDATE roupas SET nome = ?, tipo = ?, preco = ?, quantidade = ? WHERE id = ?";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, roupaAtualizada.getNome());
+            pstmt.setString(2, roupaAtualizada.getTipo());
+            pstmt.setDouble(3, roupaAtualizada.getPreco());
+            pstmt.setInt(4, roupaAtualizada.getQuantidade());
+            pstmt.setInt(5, roupaAtualizada.getId());
+
+            pstmt.executeUpdate();
+
+        } catch (SQLException e) {
+            System.err.println("Erro ao atualizar roupa no banco de dados:");
+            e.printStackTrace();
         }
     }
 
     // Delete
     public void delete(int id) {
-        database.removeIf(r -> r.getId() == id);
+        String sql = "DELETE FROM roupas WHERE id = ?";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setInt(1, id);
+            pstmt.executeUpdate();
+
+        } catch (SQLException e) {
+            System.err.println("Erro ao deletar roupa no banco de dados:");
+            e.printStackTrace();
+        }
     }
 }
